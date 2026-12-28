@@ -1,0 +1,48 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+@import "highlight.js/styles/github-dark.css";
+
+@layer base {
+  :root {
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #070b12;
+    color: #e6edf7;
+  }
+
+  code,
+  pre,
+  kbd,
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* Subtle mission-control telemetry grid background */
+.mc-grid-bg {
+  background-image:
+    radial-gradient(circle at 20% 0%, rgba(34, 211, 238, 0.06), transparent 45%),
+    radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.04), transparent 40%),
+    linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+}
+
+.mc-panel {
+  background-color: #0d131f;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.mc-panel-elevated {
+  background-color: #121a2b;
+  border: 1px solid rgba(34, 211, 238, 0.22);
+  box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.06), 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.mc-glow-cyan {
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.16);
+}
