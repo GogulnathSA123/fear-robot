@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Profile } from '../../lib/database.types';
-import { getDisciplineMeta } from '../../lib/constants';
+import { DISCIPLINES, getDisciplineMeta } from '../../lib/constants';
 
 export interface CommandItem {
   id: string;
@@ -158,7 +158,18 @@ export function CommandPalette({ open, onClose, members = [] }: CommandPalettePr
         };
       });
 
-    const all = [...STATIC_COMMANDS, ...memberCommands];
+    const labCommands: CommandItem[] = DISCIPLINES.map((d) => ({
+      id: `lab-${d.id}`,
+      label: `${d.label} Lab`,
+      description: `Dedicated ${d.label} visualizer, crew, simulations & Obsidian notes`,
+      category: 'Navigation',
+      to: `/disciplines/${d.id}`,
+      keywords: `${d.label} ${d.shortLabel} lab workbench discipline`,
+      badge: d.shortLabel,
+      icon: 'sim',
+    }));
+
+    const all = [...STATIC_COMMANDS, ...labCommands, ...memberCommands];
     const q = query.trim().toLowerCase();
     if (!q) return all;
     return all.filter(

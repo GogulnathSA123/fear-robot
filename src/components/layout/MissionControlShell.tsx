@@ -14,7 +14,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { TEAM_CONFIG, getDisciplineMeta } from '../../lib/constants';
+import { DISCIPLINES, TEAM_CONFIG, getDisciplineMeta } from '../../lib/constants';
 import type { Profile } from '../../lib/database.types';
 import { CommandPalette } from '../command/CommandPalette';
 import { FearRobotLogo } from '../ui/FearRobotLogo';
@@ -87,6 +87,30 @@ export function MissionControlShell({
               {phase}
             </span>
           )}
+        </NavLink>
+      ))}
+
+      <div className="mt-4 mb-1.5 px-2 font-mono text-[10px] uppercase tracking-widest text-slate-500">
+        Discipline Labs
+      </div>
+      {DISCIPLINES.map((d) => (
+        <NavLink
+          key={d.id}
+          to={`/disciplines/${d.id}`}
+          onClick={() => setMobileMenuOpen(false)}
+          className={({ isActive }) =>
+            `flex items-center justify-between rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+              isActive
+                ? 'bg-cyan-500/15 text-cyan-200 ring-1 ring-cyan-500/35'
+                : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100'
+            }`
+          }
+        >
+          <span className="flex items-center gap-2">
+            <span className={`h-2 w-2 rounded-full ${d.dotClass}`} />
+            <span>{d.label}</span>
+          </span>
+          <span className="font-mono text-[9px] text-slate-500">{d.shortLabel}</span>
         </NavLink>
       ))}
     </nav>

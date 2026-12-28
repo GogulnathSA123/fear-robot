@@ -6,6 +6,7 @@ import { AccessBlockedView } from './features/auth/AccessBlockedView';
 import { LoginPage } from './features/auth/LoginPage';
 import { useAuth } from './features/auth/useAuth';
 import { ChatPage } from './features/chat/ChatPage';
+import { DisciplineLabPage } from './features/disciplines/DisciplineLabPage';
 import { DirectoryPage } from './features/profiles/DirectoryPage';
 import { ProfilePage } from './features/profiles/ProfilePage';
 import { SimulationsPage } from './features/simulations/SimulationsPage';
@@ -90,6 +91,10 @@ export function App() {
             element={<SimulationsPage currentUser={profile} members={members} />}
           />
           <Route path="/vault" element={<VaultPage currentUser={profile} />} />
+          <Route
+            path="/disciplines/:disciplineId"
+            element={<DisciplineLabPage members={members} />}
+          />
           <Route
             path="/debug"
             element={
