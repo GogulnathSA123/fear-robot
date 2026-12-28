@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Clock, Mail, Plus, Search, ShieldCheck, Trash2, UserCheck, Users } from 'lucide-react';
+import { Check, Clock, Copy, Mail, Plus, Search, ShieldCheck, Trash2, UserCheck, Users } from 'lucide-react';
 import { TeamTelemetryViz } from '../../components/ui/TeamTelemetryViz';
 import {
   DISCIPLINES,
@@ -31,6 +31,19 @@ export function DirectoryPage({
   const [inviteRole, setInviteRole] = useState<'member' | 'admin'>('member');
   const [inviteNotice, setInviteNotice] = useState<string | null>(null);
   const [inviteError, setInviteError] = useState<string | null>(null);
+  const [copiedEmail, setCopiedEmail] = useState<string | null>(null);
+
+  const handleCopyInvite = async (email: string) => {
+    const appUrl = window.location.origin + window.location.pathname;
+    const text = `You're invited to FEAR Robot! Open ${appUrl} -> click "Activate Invite" -> enter your name, email (${email}), and choose your own password.`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedEmail(email);
+      setTimeout(() => setCopiedEmail(null), 2000);
+    } catch {
+      setInviteNotice(text);
+    }
+  };
 
   const highlightedId = searchParams.get('member');
 
@@ -101,7 +114,7 @@ export function DirectoryPage({
     ]);
     setInviteEmail('');
     setInviteNotice(
-      `Pre-authorized ${normalized}. Now invite them in Supabase Auth -> Users -> Invite user (or let them sign in with Google).`
+      `Authorized ${normalized}! Click "Copy Invite" below and send it to them — they can activate with their own password immediately.`
     );
   };
 
@@ -398,14 +411,33 @@ export function DirectoryPage({
                         {inv.role}
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => void handleRemoveInvite(inv.email)}
-                      aria-label={`Remove invite for ${inv.email}`}
-                      className="rounded p-1 text-slate-500 hover:bg-rose-500/10 hover:text-rose-300"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyInvite(inv.email)}
+                        className="inline-flex items-center gap-1 rounded border border-cyan-500/30 bg-cyan-500/10 px-2 py-1 text-[11px] font-medium text-cyan-200 hover:bg-cyan-500/20"
+                      >
+                        {copiedEmail === inv.email ? (
+                          <>
+                            <Check className="h-3 w-3 text-emerald-300" />
+                            Copied!
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3" />
+                            Copy Invite
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleRemoveInvite(inv.email)}
+                        aria-label={`Remove invite for ${inv.email}`}
+                        className="rounded p-1 text-slate-500 hover:bg-rose-500/10 hover:text-rose-300"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>

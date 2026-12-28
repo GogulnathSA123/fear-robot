@@ -1,14 +1,15 @@
 import { useState, type FormEvent } from 'react';
-import { Lock, Mail, ShieldAlert, Sparkles } from 'lucide-react';
+import { Lock, Mail, ShieldAlert, Sparkles, User, UserCheck } from 'lucide-react';
 import { MissionControlBackground } from '../../components/layout/MissionControlBackground';
 import { FearRobotLogo } from '../../components/ui/FearRobotLogo';
 import { TEAM_CONFIG } from '../../lib/constants';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 
-type AuthMode = 'password' | 'magic';
+type AuthMode = 'password' | 'activate' | 'magic';
 
 export function LoginPage() {
   const [mode, setMode] = useState<AuthMode>('password');
+  const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -28,6 +29,24 @@ export function LoginPage() {
           password,
         });
         if (signInErr) throw signInErr;
+      } else if (mode === 'activate') {
+        if (password.length < 8) {
+          throw new Error('Password must be at least 8 characters.');
+        }
+        const { data, error: actErr } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            data: { display_name: displayName.trim() || email.trim().split('@')[0] },
+            emailRedirectTo: window.location.origin + window.location.pathname,
+          },
+        });
+        if (actErr) throw actErr;
+        if (!data.session) {
+          setMessage(
+            'Invite activated! Check your inbox to confirm (or sign in once confirmed).'
+          );
+        }
       } else {
         const { error: otpErr } = await supabase.auth.signInWithOtp({
           email: email.trim(),
@@ -96,7 +115,7 @@ export function LoginPage() {
           </div>
         )}
 
-        <div className="mb-5 grid grid-cols-2 gap-1 rounded-lg border border-slate-800 bg-[#070B12] p-1">
+        <div className="mb-5 grid grid-cols-3 gap-1 rounded-lg border border-slate-800 bg-[#070B12] p-1">
           <button
             type="button"
             onClick={() => {
@@ -110,7 +129,22 @@ export function LoginPage() {
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            Email & Password
+            Sign In
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode('activate');
+              setError(null);
+              setMessage(null);
+            }}
+            className={`rounded-md py-1.5 text-xs font-medium transition ${
+              mode === 'activate'
+                ? 'bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-500/30'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            Activate Invite
           </button>
           <button
             type="button"
@@ -130,6 +164,25 @@ export function LoginPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {mode === 'activate' && (
+            <div>
+              <label htmlFor="login-name" className="mb-1.5 block text-xs font-medium text-slate-300">
+                Your Name
+              </label>
+              <div className="relative">
+                <User className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-500" />
+                <input
+                  id="login-name"
+                  type="text"
+                  required
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="e.g. Srikaanth"
+                  className="w-full rounded-lg border border-slate-700 bg-[#070B12] py-2 pr-3 pl-9 text-sm text-slate-100 placeholder-slate-500 focus:border-cyan-400 focus:outline-none"
+                />
+              </div>
+            </div>
+          )}
           <div>
             <label htmlFor="login-email" className="mb-1.5 block text-xs font-medium text-slate-300">
               Invited Email
@@ -149,13 +202,13 @@ export function LoginPage() {
             </div>
           </div>
 
-          {mode === 'password' && (
+          {(mode === 'password' || mode === 'activate') && (
             <div>
               <label
                 htmlFor="login-password"
                 className="mb-1.5 block text-xs font-medium text-slate-300"
               >
-                Password
+                {mode === 'activate' ? 'Choose Your Password (min 8 chars)' : 'Password'}
               </label>
               <div className="relative">
                 <Lock className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-500" />
@@ -197,11 +250,14 @@ export function LoginPage() {
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {mode === 'magic' && <Sparkles className="h-4 w-4" />}
+            {mode === 'activate' && <UserCheck className="h-4 w-4" />}
             {submitting
               ? 'Authenticating...'
               : mode === 'password'
                 ? 'Sign In to Mission Control'
-                : 'Send Magic Link'}
+                : mode === 'activate'
+                  ? 'Activate Invited Account'
+                  : 'Send Magic Link'}
           </button>
         </form>
 
