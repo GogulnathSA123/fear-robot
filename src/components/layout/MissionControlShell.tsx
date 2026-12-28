@@ -28,14 +28,14 @@ interface MissionControlShellProps {
 }
 
 const NAV_ITEMS = [
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, ready: true },
   { to: '/team', label: 'Team Roster', icon: Users, ready: true },
   { to: '/profile', label: 'My Profile', icon: User, ready: true },
   { to: '/chat', label: 'Comms', icon: MessageSquare, ready: true },
   { to: '/simulations', label: 'Simulations', icon: FlaskConical, ready: true },
   { to: '/vault', label: 'Obsidian Vault', icon: FileText, ready: true },
-  { to: '/debug', label: 'Debug Board', icon: Bug, ready: false, phase: 'P4' },
-  { to: '/research', label: 'Research', icon: BookOpen, ready: false, phase: 'P5' },
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, ready: false, phase: 'P6' },
+  { to: '/debug', label: 'Debug Board', icon: Bug, ready: true },
+  { to: '/research', label: 'Research', icon: BookOpen, ready: true },
 ];
 
 const DISCIPLINE_BG: Record<string, string> = {
@@ -79,7 +79,7 @@ export function MissionControlShell({
       <div className="mb-2 px-2 font-mono text-[10px] uppercase tracking-widest text-slate-500">
         Modules
       </div>
-      {NAV_ITEMS.map(({ to, label, icon: Icon, ready, phase }) => (
+      {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
         <NavLink
           key={to}
           to={to}
@@ -96,11 +96,6 @@ export function MissionControlShell({
             <Icon className="h-4 w-4 shrink-0" />
             <span>{label}</span>
           </span>
-          {!ready && phase && (
-            <span className="rounded border border-slate-800 bg-slate-900/90 px-1.5 py-0.5 font-mono text-[10px] text-slate-500">
-              {phase}
-            </span>
-          )}
         </NavLink>
       ))}
 

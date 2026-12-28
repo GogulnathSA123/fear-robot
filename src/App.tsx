@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { MissionControlShell } from './components/layout/MissionControlShell';
-import { PhasePlaceholderPage } from './components/ui/PhasePlaceholderPage';
 import { AccessBlockedView } from './features/auth/AccessBlockedView';
 import { LoginPage } from './features/auth/LoginPage';
 import { useAuth } from './features/auth/useAuth';
 import { ChatPage } from './features/chat/ChatPage';
+import { DashboardPage } from './features/dashboard/DashboardPage';
+import { DebugBoardPage } from './features/debug/DebugBoardPage';
 import { DisciplineLabPage } from './features/disciplines/DisciplineLabPage';
 import { DirectoryPage } from './features/profiles/DirectoryPage';
 import { ProfilePage } from './features/profiles/ProfilePage';
+import { ResearchLibraryPage } from './features/research/ResearchLibraryPage';
 import { SimulationsPage } from './features/simulations/SimulationsPage';
 import { VaultPage } from './features/vault/VaultPage';
 import type { Profile } from './lib/database.types';
@@ -97,33 +99,15 @@ export function App() {
           />
           <Route
             path="/debug"
-            element={
-              <PhasePlaceholderPage
-                title="Debug Board"
-                phase="PHASE 4"
-                description="Log errors, code snippets, environments, and steps tried; assign teammates, mark accepted fixes, search past solutions, and link GitHub Issues."
-              />
-            }
+            element={<DebugBoardPage currentUser={profile} members={members} />}
           />
           <Route
             path="/research"
-            element={
-              <PhasePlaceholderPage
-                title="Research Library"
-                phase="PHASE 5"
-                description="Search arXiv and Semantic Scholar through a Supabase Edge Function, save papers, tag by discipline, and discuss them."
-              />
-            }
+            element={<ResearchLibraryPage currentUser={profile} />}
           />
           <Route
             path="/dashboard"
-            element={
-              <PhasePlaceholderPage
-                title="Mission Dashboard"
-                phase="PHASE 6"
-                description="Tasks, milestones, unified recent activity feed, and quick-launch meeting links."
-              />
-            }
+            element={<DashboardPage currentUser={profile} members={members} />}
           />
           <Route path="*" element={<Navigate to="/team" replace />} />
         </Routes>

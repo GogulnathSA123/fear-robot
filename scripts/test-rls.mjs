@@ -54,6 +54,11 @@ const TABLES = [
   'messages',
   'simulations',
   'vault_notes',
+  'debug_issues',
+  'debug_replies',
+  'research_papers',
+  'mission_tasks',
+  'meeting_links',
 ];
 const BUCKETS = ['avatars', 'chat-files', 'simulation-files'];
 

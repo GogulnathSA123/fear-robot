@@ -117,6 +117,80 @@ export type VaultNote = {
   updated_at: string;
 };
 
+export type DebugSeverity = 'low' | 'medium' | 'high' | 'critical';
+export type DebugStatus = 'open' | 'investigating' | 'solved';
+
+export type DebugIssue = {
+  id: string;
+  title: string;
+  error_log: string;
+  environment: string;
+  steps_tried: string;
+  discipline: DisciplineId;
+  severity: DebugSeverity;
+  status: DebugStatus;
+  assignee_id: string | null;
+  github_issue_url: string;
+  tags: string[];
+  author_id: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DebugReply = {
+  id: string;
+  issue_id: string;
+  author_id: string;
+  body: string;
+  is_accepted_fix: boolean;
+  created_at: string;
+};
+
+export type ResearchPaper = {
+  id: string;
+  title: string;
+  authors: string[];
+  abstract: string;
+  url: string;
+  pdf_url: string;
+  source: 'arxiv' | 'semantic_scholar' | 'manual';
+  external_id: string;
+  published_year: number | null;
+  discipline: DisciplineId;
+  tags: string[];
+  notes: string;
+  saved_by: string;
+  created_at: string;
+};
+
+export type TaskStatus = 'todo' | 'in_progress' | 'review' | 'done';
+export type TaskPriority = 'low' | 'medium' | 'high';
+
+export type MissionTask = {
+  id: string;
+  title: string;
+  description: string;
+  discipline: DisciplineId;
+  status: TaskStatus;
+  priority: TaskPriority;
+  assignee_id: string | null;
+  due_date: string | null;
+  milestone: string;
+  author_id: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type MeetingLink = {
+  id: string;
+  title: string;
+  url: string;
+  schedule: string;
+  discipline: DisciplineId | null;
+  created_by: string;
+  created_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -257,6 +331,113 @@ export type Database = {
           discipline?: DisciplineId | null;
           linked_simulation_id?: string | null;
           updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      debug_issues: {
+        Row: DebugIssue;
+        Insert: {
+          title: string;
+          error_log?: string;
+          environment?: string;
+          steps_tried?: string;
+          discipline?: DisciplineId;
+          severity?: DebugSeverity;
+          status?: DebugStatus;
+          assignee_id?: string | null;
+          github_issue_url?: string;
+          tags?: string[];
+          author_id: string;
+        };
+        Update: {
+          title?: string;
+          error_log?: string;
+          environment?: string;
+          steps_tried?: string;
+          discipline?: DisciplineId;
+          severity?: DebugSeverity;
+          status?: DebugStatus;
+          assignee_id?: string | null;
+          github_issue_url?: string;
+          tags?: string[];
+        };
+        Relationships: [];
+      };
+      debug_replies: {
+        Row: DebugReply;
+        Insert: {
+          issue_id: string;
+          author_id: string;
+          body: string;
+          is_accepted_fix?: boolean;
+        };
+        Update: {
+          body?: string;
+          is_accepted_fix?: boolean;
+        };
+        Relationships: [];
+      };
+      research_papers: {
+        Row: ResearchPaper;
+        Insert: {
+          title: string;
+          authors?: string[];
+          abstract?: string;
+          url?: string;
+          pdf_url?: string;
+          source?: 'arxiv' | 'semantic_scholar' | 'manual';
+          external_id?: string;
+          published_year?: number | null;
+          discipline?: DisciplineId;
+          tags?: string[];
+          notes?: string;
+          saved_by: string;
+        };
+        Update: {
+          discipline?: DisciplineId;
+          tags?: string[];
+          notes?: string;
+        };
+        Relationships: [];
+      };
+      mission_tasks: {
+        Row: MissionTask;
+        Insert: {
+          title: string;
+          description?: string;
+          discipline?: DisciplineId;
+          status?: TaskStatus;
+          priority?: TaskPriority;
+          assignee_id?: string | null;
+          due_date?: string | null;
+          milestone?: string;
+          author_id: string;
+        };
+        Update: {
+          title?: string;
+          description?: string;
+          discipline?: DisciplineId;
+          status?: TaskStatus;
+          priority?: TaskPriority;
+          assignee_id?: string | null;
+          due_date?: string | null;
+          milestone?: string;
+        };
+        Relationships: [];
+      };
+      meeting_links: {
+        Row: MeetingLink;
+        Insert: {
+          title: string;
+          url: string;
+          schedule?: string;
+          discipline?: DisciplineId | null;
+          created_by: string;
+        };
+        Update: {
+          title?: string;
+          url?: string;
+          schedule?: string;
         };
         Relationships: [];
       };
