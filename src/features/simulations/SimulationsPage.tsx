@@ -38,9 +38,12 @@ import { supabase } from '../../lib/supabase';
 import { CompareRunsModal } from './CompareRunsModal';
 import { CsvPlotViewer } from './CsvPlotViewer';
 import {
+  FEAR_ROBOT_DRIVE_FOLDER_URL,
   isGoogleDrivePickerConfigured,
+  isGoogleDriveUploadConfigured,
   normalizeDriveUrl,
   openGoogleDrivePicker,
+  uploadFileToFearRobotDrive,
 } from './drivePicker';
 
 interface SimulationsPageProps {
@@ -125,6 +128,8 @@ export function SimulationsPage({
   const [paramRows, setParamRows] = useState<KvRow[]>([{ key: 'dt', value: '0.002' }]);
   const [metricRows, setMetricRows] = useState<KvRow[]>([{ key: 'success_rate', value: '0.92' }]);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [uploadVideosToDrive, setUploadVideosToDrive] = useState(isGoogleDriveUploadConfigured);
+  const [driveUploading, setDriveUploading] = useState(false);
   const [driveLinks, setDriveLinks] = useState<DriveLink[]>([]);
   const [manualDriveName, setManualDriveName] = useState('');
   const [manualDriveUrl, setManualDriveUrl] = useState('');
@@ -275,6 +280,26 @@ export function SimulationsPage({
     }
   };
 
+  const handleDriveVideoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (files.length === 0) return;
+    setDriveUploading(true);
+    setError(null);
+    try {
+      const uploaded: DriveLink[] = [];
+      for (const f of files) {
+        const link = await uploadFileToFearRobotDrive(f, title || 'Simulation');
+        uploaded.push(link);
+      }
+      setDriveLinks((prev) => [...prev, ...uploaded]);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Google Drive upload failed');
+    } finally {
+      setDriveUploading(false);
+    }
+  };
+
   const handleCreateRun = async (e: FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
@@ -283,7 +308,17 @@ export function SimulationsPage({
 
     try {
       const uploadedFiles: SimulationFile[] = [];
+      const finalDriveLinks: DriveLink[] = [...driveLinks];
+
       for (const file of pendingFiles) {
+        const kind = detectFileKind(file);
+        // Automatically route simulation videos into Gogulnath's FEAR Robot Google Drive when configured
+        if (kind === 'video' && uploadVideosToDrive && isGoogleDriveUploadConfigured) {
+          const driveLink = await uploadFileToFearRobotDrive(file, title.trim());
+          finalDriveLinks.push(driveLink);
+          continue;
+        }
+
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
         const path = `${currentUser.id}/${Date.now()}-${safeName}`;
         const { error: upErr } = await supabase.storage
@@ -295,7 +330,7 @@ export function SimulationsPage({
           path,
           mime: file.type || 'application/octet-stream',
           size: file.size,
-          kind: detectFileKind(file),
+          kind,
         });
       }
 
@@ -316,7 +351,7 @@ export function SimulationsPage({
           parameters: parseKvRows(paramRows),
           metrics: parseKvRows(metricRows),
           files: uploadedFiles,
-          drive_links: driveLinks,
+          drive_links: finalDriveLinks,
           tags,
           author_id: currentUser.id,
         })
@@ -718,21 +753,58 @@ export function SimulationsPage({
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-[#070B12] p-3">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="font-mono text-[11px] uppercase tracking-wider text-slate-400">
-                  Google Drive (Large Datasets / Videos)
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-[11px] uppercase tracking-wider text-emerald-300">
+                  FEAR Robot Google Drive (Videos & Large Files)
                 </span>
-                {isGoogleDrivePickerConfigured && (
-                  <button
-                    type="button"
-                    onClick={() => void handleDrivePicker()}
-                    className="inline-flex items-center gap-1 rounded bg-cyan-500/15 px-2 py-1 text-xs text-cyan-300 hover:bg-cyan-500/25"
-                  >
-                    <HardDrive className="h-3 w-3" />
-                    Drive Picker
-                  </button>
-                )}
+                <div className="flex items-center gap-1.5">
+                  {isGoogleDriveUploadConfigured && (
+                    <label className="inline-flex cursor-pointer items-center gap-1 rounded bg-emerald-500/20 px-2 py-1 text-xs font-medium text-emerald-200 hover:bg-emerald-500/30">
+                      <Film className="h-3 w-3" />
+                      {driveUploading ? 'Uploading...' : 'Upload Video to Drive'}
+                      <input
+                        type="file"
+                        multiple
+                        accept="video/*,.mp4,.webm,.mov"
+                        onChange={handleDriveVideoUpload}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
+                  {isGoogleDrivePickerConfigured && (
+                    <button
+                      type="button"
+                      onClick={() => void handleDrivePicker()}
+                      className="inline-flex items-center gap-1 rounded bg-cyan-500/15 px-2 py-1 text-xs text-cyan-300 hover:bg-cyan-500/25"
+                    >
+                      <HardDrive className="h-3 w-3" />
+                      Picker
+                    </button>
+                  )}
+                  {FEAR_ROBOT_DRIVE_FOLDER_URL && (
+                    <a
+                      href={FEAR_ROBOT_DRIVE_FOLDER_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded border border-slate-700 px-2 py-1 text-[11px] text-slate-300 hover:border-emerald-400/50"
+                    >
+                      Open Folder
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                </div>
               </div>
+              {isGoogleDriveUploadConfigured && (
+                <label className="mb-2 flex items-center gap-2 text-[11px] text-slate-400">
+                  <input
+                    type="checkbox"
+                    checked={uploadVideosToDrive}
+                    onChange={(e) => setUploadVideosToDrive(e.target.checked)}
+                    className="accent-emerald-400"
+                  />
+                  Auto-upload selected videos to <strong className="text-emerald-300">FEAR Robot</strong> Google Drive
+                </label>
+              )}
               <div className="flex gap-1.5">
                 <input
                   type="text"

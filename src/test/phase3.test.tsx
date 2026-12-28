@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { CsvPlotViewer, parseCsvNumeric } from '../features/simulations/CsvPlotViewer';
+import { formatFearRobotDriveFilename } from '../features/simulations/drivePicker';
 import { SimulationsPage } from '../features/simulations/SimulationsPage';
 import type { Profile, SimulationRun } from '../lib/database.types';
 
@@ -106,5 +107,14 @@ describe('Phase 3 — Simulation Results & Google Drive', () => {
       target: { value: 'control_systems' },
     });
     expect(screen.getByText('Quadruped MPC Tuned Kp=60')).toBeInTheDocument();
+  });
+
+  it('prefixes uploaded simulation videos with FEAR Robot name for Google Drive', () => {
+    expect(formatFearRobotDriveFilename('Quadruped Gait #14', 'rollout.mp4')).toBe(
+      'FEAR Robot - Quadruped Gait #14 - rollout.mp4'
+    );
+    expect(formatFearRobotDriveFilename('Test', 'FEAR Robot - existing.mp4')).toBe(
+      'FEAR Robot - existing.mp4'
+    );
   });
 });
