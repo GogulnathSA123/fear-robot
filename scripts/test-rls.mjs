@@ -60,7 +60,7 @@ const TABLES = [
   'mission_tasks',
   'meeting_links',
 ];
-const BUCKETS = ['avatars', 'chat-files', 'simulation-files'];
+const BUCKETS = ['avatars', 'chat-files', 'simulation-files', 'research-pdfs'];
 
 let failures = 0;
 

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   BookOpen,
   BookmarkPlus,
   ExternalLink,
   FileText,
+  FileUp,
   Plus,
   Search,
   Trash2,
@@ -27,7 +28,33 @@ interface SearchHit {
   url: string;
   pdf_url: string;
   published_year: number | null;
-  source: 'arxiv' | 'semantic_scholar';
+  venue: string;
+}
+
+interface OpenAlexWork {
+  id?: string;
+  title?: string;
+  publication_year?: number;
+  doi?: string;
+  primary_location?: {
+    landing_page_url?: string;
+    pdf_url?: string;
+    source?: { display_name?: string };
+  };
+  open_access?: { oa_url?: string };
+  authorships?: Array<{ author?: { display_name?: string } }>;
+  abstract_inverted_index?: Record<string, number[]> | null;
+}
+
+function reconstructAbstract(inverted: Record<string, number[]> | null | undefined): string {
+  if (!inverted) return '';
+  const words: string[] = [];
+  for (const [word, positions] of Object.entries(inverted)) {
+    for (const pos of positions) {
+      words[pos] = word;
+    }
+  }
+  return words.filter(Boolean).join(' ').slice(0, 1200);
 }
 
 export function ResearchLibraryPage({
@@ -44,13 +71,13 @@ export function ResearchLibraryPage({
   const [libraryQuery, setLibraryQuery] = useState('');
   const [disciplineFilter, setDisciplineFilter] = useState<string>('all');
 
-  // Live arXiv search
-  const [arxivQuery, setArxivQuery] = useState('');
+  // Live OpenAlex Search (indexes arXiv, IEEE, ICRA, IROS, Nature, 250M+ works, CORS-friendly)
+  const [searchQuery, setSearchQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [searchHits, setSearchHits] = useState<SearchHit[]>([]);
   const [saveDiscipline, setSaveDiscipline] = useState<DisciplineId>(currentUser.discipline);
 
-  // Manual paper form
+  // Manual / Upload PDF Paper Form
   const [showManual, setShowManual] = useState(false);
   const [mTitle, setMTitle] = useState('');
   const [mAuthors, setMAuthors] = useState('');
@@ -58,6 +85,8 @@ export function ResearchLibraryPage({
   const [mYear, setMYear] = useState('2026');
   const [mAbstract, setMAbstract] = useState('');
   const [mTags, setMTags] = useState('');
+  const [mPdfFile, setMPdfFile] = useState<File | null>(null);
+  const [uploadingPdf, setUploadingPdf] = useState(false);
 
   const loadPapers = useCallback(async () => {
     if (initialPapers) return;
@@ -83,52 +112,52 @@ export function ResearchLibraryPage({
     void loadPapers();
   }, [loadPapers]);
 
-  const handleArxivSearch = async (e: FormEvent) => {
+  const handleLiveSearch = async (e: FormEvent) => {
     e.preventDefault();
-    const q = arxivQuery.trim();
+    const q = searchQuery.trim();
     if (!q) return;
     setSearching(true);
     setError(null);
     try {
       const resp = await fetch(
-        `https://export.arxiv.org/api/query?search_query=all:${encodeURIComponent(q)}&start=0&max_results=6`
+        `https://api.openalex.org/works?search=${encodeURIComponent(q)}&per-page=8&select=id,title,publication_year,doi,primary_location,open_access,authorships,abstract_inverted_index`
       );
-      if (!resp.ok) throw new Error(`arXiv returned HTTP ${resp.status}`);
-      const xmlText = await resp.text();
-      const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
-      const entries = Array.from(doc.querySelectorAll('entry'));
-      const hits: SearchHit[] = entries.map((entry) => {
-        const idUrl = entry.querySelector('id')?.textContent?.trim() ?? '';
-        const title = (entry.querySelector('title')?.textContent ?? '').replace(/\s+/g, ' ').trim();
-        const summary = (entry.querySelector('summary')?.textContent ?? '')
-          .replace(/\s+/g, ' ')
-          .trim();
-        const published = entry.querySelector('published')?.textContent?.slice(0, 4);
-        const authors = Array.from(entry.querySelectorAll('author > name'))
-          .map((n) => n.textContent?.trim() ?? '')
-          .filter(Boolean);
-        const pdfLink =
-          Array.from(entry.querySelectorAll('link'))
-            .find((l) => l.getAttribute('title') === 'pdf')
-            ?.getAttribute('href') ?? idUrl.replace('/abs/', '/pdf/');
-
-        return {
-          external_id: idUrl.split('/').pop() ?? idUrl,
-          title,
-          authors,
-          abstract: summary,
-          url: idUrl,
-          pdf_url: pdfLink,
-          published_year: published ? Number(published) : null,
-          source: 'arxiv',
-        };
-      });
+      if (!resp.ok) throw new Error(`Search API returned HTTP ${resp.status}`);
+      const json = (await resp.json()) as { results?: OpenAlexWork[] };
+      const hits: SearchHit[] = (json.results ?? [])
+        .filter((w) => w.title)
+        .map((w) => {
+          const landingUrl =
+            w.primary_location?.landing_page_url ||
+            w.doi ||
+            w.open_access?.oa_url ||
+            w.id ||
+            '';
+          const pdfUrl = w.primary_location?.pdf_url || w.open_access?.oa_url || '';
+          const authors = (w.authorships ?? [])
+            .map((a) => a.author?.display_name ?? '')
+            .filter(Boolean);
+          return {
+            external_id: (w.id ?? '').split('/').pop() ?? w.title ?? '',
+            title: w.title ?? 'Untitled',
+            authors,
+            abstract: reconstructAbstract(w.abstract_inverted_index),
+            url: landingUrl,
+            pdf_url: pdfUrl,
+            published_year: w.publication_year ?? null,
+            venue: w.primary_location?.source?.display_name ?? 'OpenAlex / arXiv',
+          };
+        });
       setSearchHits(hits);
+      if (hits.length === 0) {
+        setNotice('No papers matched that query. Try broader engineering keywords.');
+        setTimeout(() => setNotice(null), 3000);
+      }
     } catch (err: unknown) {
       setError(
         err instanceof Error
-          ? `arXiv search failed (${err.message}). You can still add papers manually below.`
-          : 'arXiv search failed.'
+          ? `Online paper search failed (${err.message}). You can still upload a PDF directly below.`
+          : 'Online paper search failed.'
       );
     } finally {
       setSearching(false);
@@ -145,11 +174,11 @@ export function ResearchLibraryPage({
         abstract: hit.abstract,
         url: hit.url,
         pdf_url: hit.pdf_url,
-        source: hit.source,
+        source: 'arxiv',
         external_id: hit.external_id,
         published_year: hit.published_year,
         discipline: saveDiscipline,
-        tags: [hit.source],
+        tags: [hit.venue.slice(0, 32)],
         saved_by: currentUser.id,
       })
       .select('*')
@@ -165,44 +194,117 @@ export function ResearchLibraryPage({
     }
   };
 
+  const handlePdfSelect = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] ?? null;
+    setMPdfFile(file);
+    if (file && !mTitle.trim()) {
+      setMTitle(file.name.replace(/\.pdf$/i, '').replace(/[-_]+/g, ' '));
+    }
+    e.target.value = '';
+  };
+
+  const uploadPdfOnline = async (file: File): Promise<string> => {
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const path = `${currentUser.id}/${Date.now()}-${safeName}`;
+
+    // Try dedicated research-pdfs bucket first; fall back to chat-files so uploads work immediately
+    const primary = await supabase.storage.from('research-pdfs').upload(path, file, {
+      contentType: file.type || 'application/pdf',
+      upsert: false,
+    });
+    if (!primary.error) {
+      return `storage://research-pdfs/${path}`;
+    }
+
+    const fallback = await supabase.storage.from('chat-files').upload(path, file, {
+      contentType: file.type || 'application/pdf',
+      upsert: false,
+    });
+    if (fallback.error) {
+      throw new Error(fallback.error.message);
+    }
+    return `storage://chat-files/${path}`;
+  };
+
   const handleManualSave = async (e: FormEvent) => {
     e.preventDefault();
     if (!mTitle.trim()) return;
-    const { data, error: insErr } = await supabase
-      .from('research_papers')
-      .insert({
-        title: mTitle.trim(),
-        authors: mAuthors
-          .split(',')
-          .map((a) => a.trim())
-          .filter(Boolean),
-        abstract: mAbstract.trim(),
-        url: mUrl.trim(),
-        pdf_url: mUrl.trim(),
-        source: 'manual',
-        published_year: Number(mYear) || null,
-        discipline: saveDiscipline,
-        tags: mTags
-          .split(',')
-          .map((t) => t.trim())
-          .filter(Boolean),
-        saved_by: currentUser.id,
-      })
-      .select('*')
-      .single();
-    if (insErr) {
-      setError(insErr.message);
+    setUploadingPdf(true);
+    setError(null);
+    try {
+      let storedPdfUrl = mUrl.trim();
+      if (mPdfFile) {
+        storedPdfUrl = await uploadPdfOnline(mPdfFile);
+      }
+
+      const { data, error: insErr } = await supabase
+        .from('research_papers')
+        .insert({
+          title: mTitle.trim(),
+          authors: mAuthors
+            .split(',')
+            .map((a) => a.trim())
+            .filter(Boolean),
+          abstract: mAbstract.trim(),
+          url: mUrl.trim(),
+          pdf_url: storedPdfUrl,
+          source: 'manual',
+          published_year: Number(mYear) || null,
+          discipline: saveDiscipline,
+          tags: mTags
+            .split(',')
+            .map((t) => t.trim())
+            .filter(Boolean),
+          saved_by: currentUser.id,
+        })
+        .select('*')
+        .single();
+
+      if (insErr) throw insErr;
+      if (data) {
+        setPapers((prev) => [data as ResearchPaper, ...prev]);
+        setNotice(
+          mPdfFile
+            ? `Uploaded "${mPdfFile.name}" online — all FEAR Robot teammates can now read it!`
+            : `Saved "${mTitle.trim()}" to Research Library.`
+        );
+        setTimeout(() => setNotice(null), 4000);
+        setMTitle('');
+        setMAuthors('');
+        setMUrl('');
+        setMAbstract('');
+        setMTags('');
+        setMPdfFile(null);
+        setShowManual(false);
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to save paper');
+    } finally {
+      setUploadingPdf(false);
+    }
+  };
+
+  const handleOpenPdf = async (paper: ResearchPaper) => {
+    const raw = paper.pdf_url || paper.url;
+    if (!raw) return;
+
+    if (raw.startsWith('storage://')) {
+      const rest = raw.slice('storage://'.length);
+      const slashIdx = rest.indexOf('/');
+      const bucket = rest.slice(0, slashIdx);
+      const path = rest.slice(slashIdx + 1);
+      const { data, error: urlErr } = await supabase.storage
+        .from(bucket)
+        .createSignedUrl(path, 600);
+      if (urlErr || !data?.signedUrl) {
+        setError(urlErr?.message ?? 'Could not open uploaded PDF');
+        return;
+      }
+      window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
       return;
     }
-    if (data) {
-      setPapers((prev) => [data as ResearchPaper, ...prev]);
-      setMTitle('');
-      setMAuthors('');
-      setMUrl('');
-      setMAbstract('');
-      setMTags('');
-      setShowManual(false);
-    }
+
+    window.open(raw, '_blank', 'noopener,noreferrer');
   };
 
   const handleSendToVault = async (paper: ResearchPaper) => {
@@ -290,17 +392,17 @@ export function ResearchLibraryPage({
             Research Library
           </h1>
           <p className="mt-0.5 text-xs text-slate-400">
-            Search arXiv live, save papers by discipline, and export literature notes straight to
-            Obsidian Vault.
+            Search 250M+ papers online (arXiv, IEEE, ICRA, IROS, Nature) or upload PDFs online so
+            every FEAR Robot member can read them.
           </p>
         </div>
         <button
           type="button"
           onClick={() => setShowManual((v) => !v)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#0D131F] px-3 py-2 text-xs font-medium text-slate-200 hover:border-sky-400/50"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400"
         >
           <Plus className="h-4 w-4" />
-          Add Paper Manually
+          Upload PDF / Add Paper
         </button>
       </div>
 
@@ -318,16 +420,16 @@ export function ResearchLibraryPage({
         </div>
       )}
 
-      {/* Live arXiv Search Bar */}
-      <form onSubmit={handleArxivSearch} className="mc-panel-elevated space-y-3 rounded-2xl p-4">
+      {/* Live Online Paper Search Bar (OpenAlex) */}
+      <form onSubmit={handleLiveSearch} className="mc-panel-elevated space-y-3 rounded-2xl p-4">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-[220px] flex-1">
             <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-sky-400" />
             <input
               type="text"
-              value={arxivQuery}
-              onChange={(e) => setArxivQuery(e.target.value)}
-              placeholder="Search arXiv papers (e.g. quadruped MPC, Vision-Language-Action, OpenFOAM)..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search papers online (e.g. quadruped MPC, Vision-Language-Action, OpenFOAM CFD)..."
               className="w-full rounded-lg border border-slate-700 bg-[#070B12] py-2 pr-3 pl-9 text-xs text-slate-100"
             />
           </div>
@@ -348,14 +450,14 @@ export function ResearchLibraryPage({
             disabled={searching}
             className="rounded-lg bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-50"
           >
-            {searching ? 'Searching arXiv...' : 'Search arXiv'}
+            {searching ? 'Searching...' : 'Search Papers'}
           </button>
         </div>
 
         {searchHits.length > 0 && (
           <div className="space-y-2 border-t border-slate-800 pt-3">
             <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-sky-300">
-              <span>arXiv Results ({searchHits.length})</span>
+              <span>Online Results ({searchHits.length})</span>
               <button
                 type="button"
                 onClick={() => setSearchHits([])}
@@ -373,19 +475,34 @@ export function ResearchLibraryPage({
                   <div>
                     <div className="text-xs font-semibold text-slate-100">{hit.title}</div>
                     <div className="mt-1 text-[11px] text-slate-400">
-                      {hit.authors.slice(0, 3).join(', ')}
+                      {hit.authors.slice(0, 3).join(', ') || 'Unknown authors'}
                       {hit.published_year ? ` · ${hit.published_year}` : ''}
+                      {hit.venue ? ` · ${hit.venue}` : ''}
                     </div>
                   </div>
                   <div className="mt-2.5 flex items-center justify-between gap-2">
-                    <a
-                      href={hit.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] text-sky-400 hover:text-sky-300"
-                    >
-                      arXiv <ExternalLink className="h-3 w-3" />
-                    </a>
+                    <div className="flex items-center gap-2">
+                      {hit.url && (
+                        <a
+                          href={hit.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] text-sky-400 hover:text-sky-300"
+                        >
+                          Open <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                      {hit.pdf_url && (
+                        <a
+                          href={hit.pdf_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] text-emerald-300 hover:text-emerald-200"
+                        >
+                          PDF <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </div>
                     <button
                       type="button"
                       onClick={() => void handleSaveHit(hit)}
@@ -402,9 +519,25 @@ export function ResearchLibraryPage({
         )}
       </form>
 
-      {/* Manual Add Form */}
+      {/* Upload PDF / Manual Add Form */}
       {showManual && (
-        <form onSubmit={handleManualSave} className="mc-panel space-y-3 rounded-2xl p-5">
+        <form onSubmit={handleManualSave} className="mc-panel-elevated space-y-3 rounded-2xl p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+            <h2 className="font-mono text-xs font-semibold uppercase tracking-wider text-sky-300">
+              Upload PDF Online or Add Paper Link
+            </h2>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/25">
+              <FileUp className="h-3.5 w-3.5" />
+              {mPdfFile ? `Selected: ${mPdfFile.name}` : 'Upload PDF File (Shared Online)'}
+              <input
+                type="file"
+                accept=".pdf,application/pdf"
+                onChange={handlePdfSelect}
+                className="hidden"
+              />
+            </label>
+          </div>
+
           <div className="grid gap-3 sm:grid-cols-2">
             <input
               type="text"
@@ -425,7 +558,7 @@ export function ResearchLibraryPage({
               type="url"
               value={mUrl}
               onChange={(e) => setMUrl(e.target.value)}
-              placeholder="Paper or PDF URL"
+              placeholder="Online Paper URL (optional if uploading PDF)"
               className="rounded-lg border border-slate-700 bg-[#070B12] px-3 py-2 text-xs text-slate-100"
             />
             <input
@@ -447,7 +580,7 @@ export function ResearchLibraryPage({
             rows={2}
             value={mAbstract}
             onChange={(e) => setMAbstract(e.target.value)}
-            placeholder="Abstract or summary..."
+            placeholder="Abstract or key notes for the team..."
             className="w-full rounded-lg border border-slate-700 bg-[#070B12] p-2.5 text-xs text-slate-100"
           />
           <div className="flex justify-end gap-2">
@@ -460,9 +593,10 @@ export function ResearchLibraryPage({
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-sky-500 px-4 py-1.5 text-xs font-semibold text-slate-950"
+              disabled={uploadingPdf}
+              className="rounded-lg bg-sky-500 px-4 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-50"
             >
-              Save to Library
+              {uploadingPdf ? 'Uploading Online...' : 'Save to Library'}
             </button>
           </div>
         </form>
@@ -499,12 +633,13 @@ export function ResearchLibraryPage({
         </div>
       ) : filteredPapers.length === 0 ? (
         <div className="mc-panel rounded-2xl p-8 text-center text-xs text-slate-400">
-          No saved papers yet. Search arXiv above or add one manually.
+          No saved papers yet. Search online above or click <strong>Upload PDF / Add Paper</strong>.
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {filteredPapers.map((p) => {
             const disc = getDisciplineMeta(p.discipline);
+            const hasUploadedPdf = p.pdf_url.startsWith('storage://');
             return (
               <article
                 key={p.id}
@@ -513,7 +648,9 @@ export function ResearchLibraryPage({
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <h2 className="text-sm font-semibold text-slate-100">{p.title}</h2>
-                    <span className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] ${disc.badgeClass}`}>
+                    <span
+                      className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] ${disc.badgeClass}`}
+                    >
                       {disc.shortLabel}
                     </span>
                   </div>
@@ -529,16 +666,16 @@ export function ResearchLibraryPage({
                 </div>
 
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
-                  <div className="flex items-center gap-2">
-                    {p.url && (
-                      <a
-                        href={p.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs text-sky-400 hover:text-sky-300"
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(p.pdf_url || p.url) && (
+                      <button
+                        type="button"
+                        onClick={() => void handleOpenPdf(p)}
+                        className="inline-flex items-center gap-1 rounded border border-sky-500/35 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-medium text-sky-200 hover:bg-sky-500/25"
                       >
-                        Paper <ExternalLink className="h-3 w-3" />
-                      </a>
+                        {hasUploadedPdf ? 'Read PDF Online' : 'Open Paper'}
+                        <ExternalLink className="h-3 w-3" />
+                      </button>
                     )}
                     <button
                       type="button"

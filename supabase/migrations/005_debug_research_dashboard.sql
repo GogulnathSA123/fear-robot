@@ -211,3 +211,34 @@ drop policy if exists "Creators or admins delete meeting_links" on public.meetin
 create policy "Creators or admins delete meeting_links"
   on public.meeting_links for delete to authenticated
   using (public.is_active_member() and (created_by = auth.uid() or public.is_admin()));
+
+-- Private Storage Bucket for Research PDFs (25 MB max per paper)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('research-pdfs', 'research-pdfs', false, 26214400, array['application/pdf'])
+on conflict (id) do update
+set public = false,
+    file_size_limit = 26214400,
+    allowed_mime_types = array['application/pdf'];
+
+drop policy if exists "Active members read research pdfs" on storage.objects;
+create policy "Active members read research pdfs"
+  on storage.objects for select to authenticated
+  using (bucket_id = 'research-pdfs' and public.is_active_member());
+
+drop policy if exists "Active members upload research pdfs" on storage.objects;
+create policy "Active members upload research pdfs"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'research-pdfs'
+    and public.is_active_member()
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+drop policy if exists "Active members delete own research pdfs" on storage.objects;
+create policy "Active members delete own research pdfs"
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'research-pdfs'
+    and public.is_active_member()
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
