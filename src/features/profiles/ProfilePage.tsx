@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Check, Plus, Save, X } from 'lucide-react';
+import { Check, KeyRound, Plus, Save, X } from 'lucide-react';
 import { DISCIPLINES, type DisciplineId } from '../../lib/constants';
 import type { Profile } from '../../lib/database.types';
 import { supabase } from '../../lib/supabase';
@@ -19,6 +19,37 @@ export function ProfilePage({ profile, onUpdated }: ProfilePageProps) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Set / Change private password
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwNotice, setPwNotice] = useState<string | null>(null);
+  const [pwError, setPwError] = useState<string | null>(null);
+
+  const handleUpdatePassword = async (e: FormEvent) => {
+    e.preventDefault();
+    setPwError(null);
+    setPwNotice(null);
+    if (newPassword.length < 8) {
+      setPwError('Password must be at least 8 characters.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPwError('Passwords do not match.');
+      return;
+    }
+    setPwSaving(true);
+    const { error: pwErr } = await supabase.auth.updateUser({ password: newPassword });
+    setPwSaving(false);
+    if (pwErr) {
+      setPwError(pwErr.message);
+      return;
+    }
+    setNewPassword('');
+    setConfirmPassword('');
+    setPwNotice('Your private password has been updated.');
+  };
 
   const addSkill = () => {
     const clean = skillInput.trim();
@@ -219,6 +250,73 @@ export function ProfilePage({ profile, onUpdated }: ProfilePageProps) {
           >
             <Save className="h-4 w-4" />
             {saving ? 'Saving...' : 'Save Changes'}
+          </button>
+        </div>
+      </form>
+
+      {/* Set / Change Private Password */}
+      <form onSubmit={handleUpdatePassword} className="mc-panel space-y-4 rounded-xl p-6">
+        <div className="flex items-center gap-2">
+          <KeyRound className="h-4 w-4 text-cyan-400" />
+          <h2 className="text-sm font-semibold text-slate-100">Set / Change Your Password</h2>
+        </div>
+        <p className="text-xs text-slate-400">
+          Invited via email or Magic Link? Set your own private password here so you can sign in
+          anytime with Email &amp; Password.
+        </p>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="new-pw" className="mb-1.5 block text-xs font-medium text-slate-300">
+              New Password
+            </label>
+            <input
+              id="new-pw"
+              type="password"
+              required
+              minLength={8}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="At least 8 characters"
+              className="w-full rounded-lg border border-slate-700 bg-[#070B12] px-3 py-2 text-sm text-slate-100 focus:border-cyan-400 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label htmlFor="confirm-pw" className="mb-1.5 block text-xs font-medium text-slate-300">
+              Confirm Password
+            </label>
+            <input
+              id="confirm-pw"
+              type="password"
+              required
+              minLength={8}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Repeat password"
+              className="w-full rounded-lg border border-slate-700 bg-[#070B12] px-3 py-2 text-sm text-slate-100 focus:border-cyan-400 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        {pwError && (
+          <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+            {pwError}
+          </div>
+        )}
+        {pwNotice && (
+          <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
+            {pwNotice}
+          </div>
+        )}
+
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={pwSaving}
+            className="inline-flex items-center gap-2 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-4 py-2 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/25 disabled:opacity-50"
+          >
+            <KeyRound className="h-3.5 w-3.5" />
+            {pwSaving ? 'Updating...' : 'Update Password'}
           </button>
         </div>
       </form>
