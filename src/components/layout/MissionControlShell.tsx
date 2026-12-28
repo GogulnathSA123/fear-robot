@@ -18,6 +18,7 @@ import {
 import { TEAM_CONFIG, getDisciplineMeta } from '../../lib/constants';
 import type { Profile } from '../../lib/database.types';
 import { CommandPalette } from '../command/CommandPalette';
+import { MissionControlBackground } from './MissionControlBackground';
 
 interface MissionControlShellProps {
   profile: Profile;
@@ -93,8 +94,9 @@ export function MissionControlShell({
 
   return (
     <div className="mc-grid-bg flex min-h-screen flex-col md:flex-row">
+      <MissionControlBackground />
       {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-800/80 bg-[#0A0F1A]/95 md:flex">
+      <aside className="relative z-10 hidden w-64 shrink-0 flex-col border-r border-slate-800/80 bg-[#080E1B]/80 backdrop-blur-xl md:flex">
         <div className="flex items-center gap-3 border-b border-slate-800/80 px-4 py-4">
           <div className="mc-glow-cyan flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-500/40 bg-cyan-500/10 text-cyan-300">
             <Radar className="h-5 w-5" />
@@ -179,7 +181,7 @@ export function MissionControlShell({
       )}
 
       {/* Main Content Column */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-800/80 bg-[#070B12]/90 px-4 py-3 backdrop-blur-md">
           <div className="flex items-center gap-2 md:hidden">
             <button

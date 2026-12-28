@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Lock, Mail, Radar, ShieldAlert, Sparkles } from 'lucide-react';
+import { MissionControlBackground } from '../../components/layout/MissionControlBackground';
 import { TEAM_CONFIG } from '../../lib/constants';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 
@@ -63,7 +64,8 @@ export function LoginPage() {
 
   return (
     <div className="mc-grid-bg flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="mc-panel-elevated w-full max-w-md rounded-2xl p-6 sm:p-8">
+      <MissionControlBackground />
+      <div className="mc-panel-elevated relative z-10 w-full max-w-md rounded-2xl p-6 sm:p-8">
         <div className="mb-6 flex items-center gap-3">
           <div className="mc-glow-cyan flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-500/40 bg-cyan-500/10 text-cyan-300">
             <Radar className="h-6 w-6" />
