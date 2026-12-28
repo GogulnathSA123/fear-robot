@@ -84,14 +84,14 @@ describe('Phase 1 — Invite-Only Auth & FEAR ROBOT Profiles', () => {
 
     expect(screen.getByText(/3 \/ 11 active members across 6 disciplines/i)).toBeInTheDocument();
     for (const d of DISCIPLINES) {
-      expect(screen.getByRole('button', { name: new RegExp(d.label, 'i') })).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: new RegExp(d.label, 'i') }).length).toBeGreaterThan(0);
     }
 
     // Non-admin should NOT see Admin Invite Allowlist
     expect(screen.queryByText(/Admin: Invite Allowlist/i)).not.toBeInTheDocument();
 
     // Filter by Aerospace
-    fireEvent.click(screen.getByRole('button', { name: /Aerospace/i }));
+    fireEvent.click(screen.getAllByRole('button', { name: /Aerospace/i })[0]);
     expect(screen.getByText('Omar Patel')).toBeInTheDocument();
     expect(screen.queryByText('Ada Chen')).not.toBeInTheDocument();
 

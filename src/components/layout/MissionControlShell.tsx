@@ -9,7 +9,6 @@ import {
   LogOut,
   Menu,
   MessageSquare,
-  Radar,
   Search,
   User,
   Users,
@@ -18,6 +17,7 @@ import {
 import { TEAM_CONFIG, getDisciplineMeta } from '../../lib/constants';
 import type { Profile } from '../../lib/database.types';
 import { CommandPalette } from '../command/CommandPalette';
+import { FearRobotLogo } from '../ui/FearRobotLogo';
 import { MissionControlBackground } from './MissionControlBackground';
 
 interface MissionControlShellProps {
@@ -98,8 +98,8 @@ export function MissionControlShell({
       {/* Desktop Sidebar */}
       <aside className="relative z-10 hidden w-64 shrink-0 flex-col border-r border-slate-800/80 bg-[#080E1B]/80 backdrop-blur-xl md:flex">
         <div className="flex items-center gap-3 border-b border-slate-800/80 px-4 py-4">
-          <div className="mc-glow-cyan flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-500/40 bg-cyan-500/10 text-cyan-300">
-            <Radar className="h-5 w-5" />
+          <div className="mc-glow-cyan flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-500/40 bg-cyan-500/10">
+            <FearRobotLogo className="h-7 w-7" />
           </div>
           <div className="min-w-0">
             <div className="truncate font-mono text-sm font-semibold tracking-wider text-slate-100">
@@ -211,9 +211,14 @@ export function MissionControlShell({
             </kbd>
           </button>
 
-          <div className="hidden items-center gap-2 font-mono text-xs text-slate-400 sm:flex">
-            <span className="h-2 w-2 rounded-full bg-emerald-400" />
-            <span>RLS ACTIVE</span>
+          <div className="hidden items-center gap-3 font-mono text-[11px] text-slate-400 sm:flex">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/25 bg-cyan-500/10 px-2.5 py-0.5 text-cyan-300">
+              CREW {members.filter((m) => m.status === 'active').length}/{TEAM_CONFIG.targetSize}
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-emerald-300">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+              RLS LIVE
+            </span>
           </div>
         </header>
 

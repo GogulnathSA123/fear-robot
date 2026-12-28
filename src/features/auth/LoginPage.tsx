@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { Lock, Mail, Radar, ShieldAlert, Sparkles } from 'lucide-react';
+import { Lock, Mail, ShieldAlert, Sparkles } from 'lucide-react';
 import { MissionControlBackground } from '../../components/layout/MissionControlBackground';
+import { FearRobotLogo } from '../../components/ui/FearRobotLogo';
 import { TEAM_CONFIG } from '../../lib/constants';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 
@@ -67,8 +68,8 @@ export function LoginPage() {
       <MissionControlBackground />
       <div className="mc-panel-elevated relative z-10 w-full max-w-md rounded-2xl p-6 sm:p-8">
         <div className="mb-6 flex items-center gap-3">
-          <div className="mc-glow-cyan flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-500/40 bg-cyan-500/10 text-cyan-300">
-            <Radar className="h-6 w-6" />
+          <div className="mc-glow-cyan flex h-12 w-12 items-center justify-center rounded-xl border border-cyan-500/40 bg-cyan-500/10">
+            <FearRobotLogo className="h-8 w-8" />
           </div>
           <div>
             <h1 className="font-mono text-lg font-bold tracking-wider text-slate-100">

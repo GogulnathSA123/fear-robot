@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Clock, Mail, Plus, Search, ShieldCheck, Trash2, UserCheck, Users } from 'lucide-react';
+import { TeamTelemetryViz } from '../../components/ui/TeamTelemetryViz';
 import {
   DISCIPLINES,
   TEAM_CONFIG,
@@ -153,6 +154,13 @@ export function DirectoryPage({
         </div>
       </div>
 
+      {/* Interactive Telemetry Visualization */}
+      <TeamTelemetryViz
+        activeMembers={activeMembers}
+        selectedDiscipline={selectedDiscipline}
+        onSelectDiscipline={setSelectedDiscipline}
+      />
+
       {/* Discipline Filter Pills */}
       <div className="flex flex-wrap gap-2">
         <button
@@ -209,12 +217,13 @@ export function DirectoryPage({
             return (
               <article
                 key={member.id}
-                className={`mc-panel flex flex-col justify-between rounded-xl p-5 transition ${
+                className={`mc-panel mc-card-hover relative flex flex-col justify-between overflow-hidden rounded-xl p-5 transition ${
                   isHighlighted
                     ? 'border-cyan-400 ring-1 ring-cyan-400/40'
-                    : 'hover:border-slate-700'
+                    : 'hover:border-cyan-500/40'
                 }`}
               >
+                <div className={`absolute inset-x-0 top-0 h-0.5 opacity-75 ${disc.dotClass}`} />
                 <div>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
