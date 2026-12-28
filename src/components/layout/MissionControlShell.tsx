@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import {
   BookOpen,
   Bug,
@@ -38,6 +38,15 @@ const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, ready: false, phase: 'P6' },
 ];
 
+const DISCIPLINE_BG: Record<string, string> = {
+  chemical: 'bg-chemical.jpg',
+  mechanical: 'bg-mechanical.jpg',
+  aerospace: 'bg-aerospace.jpg',
+  robotics: 'bg-robotics.jpg',
+  ai: 'bg-ai.jpg',
+  control_systems: 'bg-control-systems.jpg',
+};
+
 export function MissionControlShell({
   profile,
   members,
@@ -46,6 +55,11 @@ export function MissionControlShell({
 }: MissionControlShellProps) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const location = useLocation();
+
+  const disciplineMatch = location.pathname.match(/^\/disciplines\/([^/]+)/);
+  const bgImageName =
+    (disciplineMatch && DISCIPLINE_BG[disciplineMatch[1]]) || 'bg-mission-control.jpg';
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -118,7 +132,7 @@ export function MissionControlShell({
 
   return (
     <div className="mc-grid-bg flex min-h-screen flex-col md:flex-row">
-      <MissionControlBackground />
+      <MissionControlBackground imageName={bgImageName} />
       {/* Desktop Sidebar */}
       <aside className="relative z-10 hidden w-64 shrink-0 flex-col border-r border-slate-800/80 bg-[#080E1B]/80 backdrop-blur-xl md:flex">
         <div className="flex items-center gap-3 border-b border-slate-800/80 px-4 py-4">

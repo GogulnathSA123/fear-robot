@@ -26,6 +26,15 @@ const LAB_SUBTITLES: Record<DisciplineId, string> = {
   control_systems: 'PID/MPC loops, Kalman state estimation, stability margins, and real-time firmware.',
 };
 
+const LAB_IMAGES: Record<DisciplineId, string> = {
+  chemical: 'bg-chemical.jpg',
+  mechanical: 'bg-mechanical.jpg',
+  aerospace: 'bg-aerospace.jpg',
+  robotics: 'bg-robotics.jpg',
+  ai: 'bg-ai.jpg',
+  control_systems: 'bg-control-systems.jpg',
+};
+
 export function DisciplineLabPage({
   members,
   initialSimulations,
@@ -116,9 +125,16 @@ export function DisciplineLabPage({
 
       {/* Hero + Interactive Discipline Visualizer */}
       <section className="mc-panel-elevated relative overflow-hidden rounded-2xl p-5 sm:p-6">
-        <div className={`absolute inset-x-0 top-0 h-1 opacity-80 ${meta.dotClass}`} />
+        <img
+          src={`${(import.meta.env.BASE_URL || '/').replace(/\/?$/, '/')}images/${LAB_IMAGES[validId]}`}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-25"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#070B12]/90 via-[#070B12]/70 to-[#070B12]/80" />
+        <div className={`absolute inset-x-0 top-0 z-10 h-1 opacity-90 ${meta.dotClass}`} />
 
-        <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+        <div className="relative z-10 mb-5 flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-cyan-300">
               <span className={`h-2 w-2 rounded-full ${meta.dotClass}`} />
@@ -153,7 +169,9 @@ export function DisciplineLabPage({
           </div>
         </div>
 
-        <DisciplineVisualizer discipline={validId} />
+        <div className="relative z-10">
+          <DisciplineVisualizer discipline={validId} />
+        </div>
       </section>
 
       {/* Live Discipline Data: Crew, Simulations, Vault Notes */}
