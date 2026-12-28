@@ -35,12 +35,26 @@
 /* Dual-scale engineering blueprint grid */
 .mc-blueprint-grid {
   background-image:
-    linear-gradient(rgba(56, 189, 248, 0.055) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.055) 1px, transparent 1px),
-    linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
+    linear-gradient(rgba(56, 189, 248, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.1) 1px, transparent 1px),
+    linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
   background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
-  mask-image: radial-gradient(ellipse 90% 80% at 50% 35%, black 45%, transparent 100%);
+  mask-image: radial-gradient(ellipse 95% 85% at 50% 35%, black 55%, transparent 100%);
+}
+
+@keyframes mc-radar-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.mc-radar-spin {
+  transform-origin: 300px 300px;
+  animation: mc-radar-rotate 14s linear infinite;
 }
 
 @keyframes mc-float-slow {
