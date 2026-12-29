@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import {
   BookOpen,
   BookmarkPlus,
   ExternalLink,
   FileText,
   FileUp,
+  Lightbulb,
   Plus,
   Search,
   Trash2,
@@ -396,14 +398,23 @@ export function ResearchLibraryPage({
             every FEAR Robot member can read them.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowManual((v) => !v)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400"
-        >
-          <Plus className="h-4 w-4" />
-          Upload PDF / Add Paper
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/ideas"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/20"
+          >
+            <Lightbulb className="h-4 w-4" />
+            Research Ideas Hub
+          </Link>
+          <button
+            type="button"
+            onClick={() => setShowManual((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400"
+          >
+            <Plus className="h-4 w-4" />
+            Upload PDF / Add Paper
+          </button>
+        </div>
       </div>
 
       {error && (

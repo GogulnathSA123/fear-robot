@@ -93,7 +93,11 @@ describe('Phases 4, 5 & 6 — Debug Board, Research Library, and Mission Dashboa
       },
     ];
 
-    render(<ResearchLibraryPage currentUser={user} initialPapers={papers} />);
+    render(
+      <MemoryRouter>
+        <ResearchLibraryPage currentUser={user} initialPapers={papers} />
+      </MemoryRouter>
+    );
     expect(
       screen.getByText('Whole-Body MPC for Dynamic Quadruped Locomotion')
     ).toBeInTheDocument();

@@ -7,6 +7,7 @@ import {
   FileText,
   FlaskConical,
   LayoutDashboard,
+  Lightbulb,
   MessageSquare,
   Search,
   User,
@@ -24,7 +25,7 @@ export interface CommandItem {
   to: string;
   keywords: string;
   badge?: string;
-  icon: 'dashboard' | 'team' | 'profile' | 'chat' | 'sim' | 'vault' | 'debug' | 'research' | 'member';
+  icon: 'dashboard' | 'team' | 'profile' | 'chat' | 'sim' | 'vault' | 'debug' | 'research' | 'ideas' | 'member';
 }
 
 interface CommandPaletteProps {
@@ -98,6 +99,15 @@ const STATIC_COMMANDS: CommandItem[] = [
     icon: 'research',
   },
   {
+    id: 'nav-ideas',
+    label: 'Ideas & Research Ideas',
+    description: 'Share team ideas, research hypotheses, upvote & discuss',
+    category: 'Navigation',
+    to: '/ideas',
+    keywords: 'ideas brainstorm research proposals hypotheses innovation',
+    icon: 'ideas',
+  },
+  {
     id: 'nav-dashboard',
     label: 'Mission Dashboard',
     description: 'Kanban tasks, milestones, KPIs & quick-launch meeting links',
@@ -127,6 +137,8 @@ function CommandIcon({ icon }: { icon: CommandItem['icon'] }) {
       return <Bug className={cls} />;
     case 'research':
       return <BookOpen className={cls} />;
+    case 'ideas':
+      return <Lightbulb className={cls} />;
     case 'member':
       return <Cpu className={cls} />;
   }

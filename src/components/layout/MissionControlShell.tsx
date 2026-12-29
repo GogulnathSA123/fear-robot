@@ -6,6 +6,7 @@ import {
   FileText,
   FlaskConical,
   LayoutDashboard,
+  Lightbulb,
   LogOut,
   Menu,
   MessageSquare,
@@ -36,6 +37,7 @@ const NAV_ITEMS = [
   { to: '/vault', label: 'Obsidian Vault', icon: FileText, ready: true },
   { to: '/debug', label: 'Debug Board', icon: Bug, ready: true },
   { to: '/research', label: 'Research', icon: BookOpen, ready: true },
+  { to: '/ideas', label: 'Ideas Hub', icon: Lightbulb, ready: true },
 ];
 
 const DISCIPLINE_BG: Record<string, string> = {

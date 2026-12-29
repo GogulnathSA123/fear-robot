@@ -8,6 +8,7 @@ import { ChatPage } from './features/chat/ChatPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { DebugBoardPage } from './features/debug/DebugBoardPage';
 import { DisciplineLabPage } from './features/disciplines/DisciplineLabPage';
+import { IdeasHubPage } from './features/ideas/IdeasHubPage';
 import { DirectoryPage } from './features/profiles/DirectoryPage';
 import { ProfilePage } from './features/profiles/ProfilePage';
 import { ResearchLibraryPage } from './features/research/ResearchLibraryPage';
@@ -104,6 +105,10 @@ export function App() {
           <Route
             path="/research"
             element={<ResearchLibraryPage currentUser={profile} />}
+          />
+          <Route
+            path="/ideas"
+            element={<IdeasHubPage currentUser={profile} members={members} />}
           />
           <Route
             path="/dashboard"

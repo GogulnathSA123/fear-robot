@@ -191,6 +191,38 @@ export type MeetingLink = {
   created_at: string;
 };
 
+export type IdeaCategory = 'idea' | 'research_idea';
+export type IdeaStatus = 'brainstorm' | 'exploring' | 'prototype' | 'approved' | 'archived';
+
+export type Idea = {
+  id: string;
+  title: string;
+  summary: string;
+  hypothesis: string;
+  category: IdeaCategory;
+  discipline: DisciplineId;
+  status: IdeaStatus;
+  reference_urls: string[];
+  tags: string[];
+  author_id: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type IdeaComment = {
+  id: string;
+  idea_id: string;
+  author_id: string;
+  body: string;
+  created_at: string;
+};
+
+export type IdeaVote = {
+  idea_id: string;
+  user_id: string;
+  created_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -439,6 +471,52 @@ export type Database = {
           url?: string;
           schedule?: string;
         };
+        Relationships: [];
+      };
+      ideas: {
+        Row: Idea;
+        Insert: {
+          title: string;
+          summary?: string;
+          hypothesis?: string;
+          category?: IdeaCategory;
+          discipline?: DisciplineId;
+          status?: IdeaStatus;
+          reference_urls?: string[];
+          tags?: string[];
+          author_id: string;
+        };
+        Update: {
+          title?: string;
+          summary?: string;
+          hypothesis?: string;
+          category?: IdeaCategory;
+          discipline?: DisciplineId;
+          status?: IdeaStatus;
+          reference_urls?: string[];
+          tags?: string[];
+        };
+        Relationships: [];
+      };
+      idea_comments: {
+        Row: IdeaComment;
+        Insert: {
+          idea_id: string;
+          author_id: string;
+          body: string;
+        };
+        Update: {
+          body?: string;
+        };
+        Relationships: [];
+      };
+      idea_votes: {
+        Row: IdeaVote;
+        Insert: {
+          idea_id: string;
+          user_id: string;
+        };
+        Update: Record<string, never>;
         Relationships: [];
       };
     };
