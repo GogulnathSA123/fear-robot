@@ -12,6 +12,7 @@ import { IdeasHubPage } from './features/ideas/IdeasHubPage';
 import { DirectoryPage } from './features/profiles/DirectoryPage';
 import { ProfilePage } from './features/profiles/ProfilePage';
 import { ResearchLibraryPage } from './features/research/ResearchLibraryPage';
+import { RoadmapPage } from './features/roadmap/RoadmapPage';
 import { SimulationsPage } from './features/simulations/SimulationsPage';
 import { VaultPage } from './features/vault/VaultPage';
 import type { Profile } from './lib/database.types';
@@ -96,7 +97,7 @@ export function App() {
           <Route path="/vault" element={<VaultPage currentUser={profile} />} />
           <Route
             path="/disciplines/:disciplineId"
-            element={<DisciplineLabPage members={members} />}
+            element={<DisciplineLabPage currentUser={profile} members={members} />}
           />
           <Route
             path="/debug"
@@ -109,6 +110,10 @@ export function App() {
           <Route
             path="/ideas"
             element={<IdeasHubPage currentUser={profile} members={members} />}
+          />
+          <Route
+            path="/roadmap"
+            element={<RoadmapPage currentUser={profile} />}
           />
           <Route
             path="/dashboard"

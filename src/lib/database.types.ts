@@ -193,12 +193,35 @@ export type MeetingLink = {
 
 export type IdeaCategory = 'idea' | 'research_idea';
 export type IdeaStatus = 'brainstorm' | 'exploring' | 'prototype' | 'approved' | 'archived';
+export type BomItemStatus = 'need' | 'ordered' | 'have';
+
+export type IdeaBomItem = {
+  id: string;
+  name: string;
+  spec: string;
+  qty: number;
+  unit_cost: number;
+  url: string;
+  status: BomItemStatus;
+};
+
+export type IdeaStep = {
+  id: string;
+  title: string;
+  done: boolean;
+  owner_id: string | null;
+};
 
 export type Idea = {
   id: string;
   title: string;
   summary: string;
+  problem_statement: string;
   hypothesis: string;
+  success_metrics: string;
+  sketch_data: string;
+  bom: IdeaBomItem[];
+  steps: IdeaStep[];
   category: IdeaCategory;
   discipline: DisciplineId;
   status: IdeaStatus;
@@ -221,6 +244,51 @@ export type IdeaVote = {
   idea_id: string;
   user_id: string;
   created_at: string;
+};
+
+export type HelpRequestType = 'paper' | 'resource' | 'review' | 'hardware' | 'other';
+export type HelpRequestUrgency = 'normal' | 'urgent';
+export type HelpRequestStatus = 'pending' | 'claimed' | 'resolved';
+
+export type HelpRequest = {
+  id: string;
+  title: string;
+  details: string;
+  help_type: HelpRequestType;
+  resource_url: string;
+  discipline: DisciplineId;
+  urgency: HelpRequestUrgency;
+  status: HelpRequestStatus;
+  requester_id: string;
+  helper_id: string | null;
+  resolution_note: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type RoadmapStageStatus = 'upcoming' | 'in_progress' | 'completed';
+
+export type RoadmapDeliverable = {
+  id: string;
+  title: string;
+  done: boolean;
+};
+
+export type RoadmapStage = {
+  id: string;
+  stage_order: number;
+  phase: string;
+  title: string;
+  short_label: string;
+  description: string;
+  status: RoadmapStageStatus;
+  disciplines: DisciplineId[];
+  deliverables: RoadmapDeliverable[];
+  notes: string;
+  target_date: string | null;
+  updated_by: string | null;
+  created_at: string;
+  updated_at: string;
 };
 
 export type Database = {
@@ -478,7 +546,12 @@ export type Database = {
         Insert: {
           title: string;
           summary?: string;
+          problem_statement?: string;
           hypothesis?: string;
+          success_metrics?: string;
+          sketch_data?: string;
+          bom?: IdeaBomItem[];
+          steps?: IdeaStep[];
           category?: IdeaCategory;
           discipline?: DisciplineId;
           status?: IdeaStatus;
@@ -489,7 +562,12 @@ export type Database = {
         Update: {
           title?: string;
           summary?: string;
+          problem_statement?: string;
           hypothesis?: string;
+          success_metrics?: string;
+          sketch_data?: string;
+          bom?: IdeaBomItem[];
+          steps?: IdeaStep[];
           category?: IdeaCategory;
           discipline?: DisciplineId;
           status?: IdeaStatus;
@@ -517,6 +595,63 @@ export type Database = {
           user_id: string;
         };
         Update: Record<string, never>;
+        Relationships: [];
+      };
+      help_requests: {
+        Row: HelpRequest;
+        Insert: {
+          title: string;
+          details?: string;
+          help_type?: HelpRequestType;
+          resource_url?: string;
+          discipline?: DisciplineId;
+          urgency?: HelpRequestUrgency;
+          status?: HelpRequestStatus;
+          requester_id: string;
+          helper_id?: string | null;
+          resolution_note?: string;
+        };
+        Update: {
+          title?: string;
+          details?: string;
+          help_type?: HelpRequestType;
+          resource_url?: string;
+          discipline?: DisciplineId;
+          urgency?: HelpRequestUrgency;
+          status?: HelpRequestStatus;
+          helper_id?: string | null;
+          resolution_note?: string;
+        };
+        Relationships: [];
+      };
+      roadmap_stages: {
+        Row: RoadmapStage;
+        Insert: {
+          stage_order: number;
+          phase?: string;
+          title: string;
+          short_label: string;
+          description?: string;
+          status?: RoadmapStageStatus;
+          disciplines?: DisciplineId[];
+          deliverables?: RoadmapDeliverable[];
+          notes?: string;
+          target_date?: string | null;
+          updated_by?: string | null;
+        };
+        Update: {
+          stage_order?: number;
+          phase?: string;
+          title?: string;
+          short_label?: string;
+          description?: string;
+          status?: RoadmapStageStatus;
+          disciplines?: DisciplineId[];
+          deliverables?: RoadmapDeliverable[];
+          notes?: string;
+          target_date?: string | null;
+          updated_by?: string | null;
+        };
         Relationships: [];
       };
     };

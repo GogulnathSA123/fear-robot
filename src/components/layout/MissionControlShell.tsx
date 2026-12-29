@@ -10,11 +10,17 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  Rocket,
   Search,
   User,
   Users,
   X,
 } from 'lucide-react';
+import { HelpRequestsProvider } from '../../features/help/HelpRequestsContext';
+import {
+  PendingHelpHeaderButton,
+  PendingHelpPopup,
+} from '../../features/help/PendingHelpPopup';
 import { DISCIPLINES, TEAM_CONFIG, getDisciplineMeta } from '../../lib/constants';
 import type { Profile } from '../../lib/database.types';
 import { CommandPalette } from '../command/CommandPalette';
@@ -30,6 +36,7 @@ interface MissionControlShellProps {
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, ready: true },
+  { to: '/roadmap', label: 'Roadmap', icon: Rocket, ready: true },
   { to: '/team', label: 'Team Roster', icon: Users, ready: true },
   { to: '/profile', label: 'My Profile', icon: User, ready: true },
   { to: '/chat', label: 'Comms', icon: MessageSquare, ready: true },
@@ -128,7 +135,8 @@ export function MissionControlShell({
   );
 
   return (
-    <div className="mc-grid-bg flex min-h-screen flex-col md:flex-row">
+    <HelpRequestsProvider currentUser={profile}>
+      <div className="mc-grid-bg flex min-h-screen flex-col md:flex-row">
       <MissionControlBackground imageName={bgImageName} />
       {/* Desktop Sidebar */}
       <aside className="relative z-10 hidden w-64 shrink-0 flex-col border-r border-slate-800/80 bg-[#080E1B]/80 backdrop-blur-xl md:flex">
@@ -246,11 +254,12 @@ export function MissionControlShell({
             </kbd>
           </button>
 
-          <div className="hidden items-center gap-3 font-mono text-[11px] text-slate-400 sm:flex">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/25 bg-cyan-500/10 px-2.5 py-0.5 text-cyan-300">
+          <div className="flex items-center gap-2 font-mono text-[11px] text-slate-400 sm:gap-3">
+            <PendingHelpHeaderButton />
+            <span className="hidden items-center gap-1.5 rounded-full border border-cyan-500/25 bg-cyan-500/10 px-2.5 py-0.5 text-cyan-300 sm:inline-flex">
               CREW {members.filter((m) => m.status === 'active').length}/{TEAM_CONFIG.targetSize}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-emerald-300">
+            <span className="hidden items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-emerald-300 sm:inline-flex">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
               RLS LIVE
             </span>
@@ -265,6 +274,8 @@ export function MissionControlShell({
         onClose={() => setPaletteOpen(false)}
         members={members}
       />
-    </div>
+      <PendingHelpPopup currentUser={profile} members={members} />
+      </div>
+    </HelpRequestsProvider>
   );
 }

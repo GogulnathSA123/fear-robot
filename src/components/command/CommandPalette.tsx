@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   Lightbulb,
   MessageSquare,
+  Rocket,
   Search,
   User,
   Users,
@@ -25,7 +26,7 @@ export interface CommandItem {
   to: string;
   keywords: string;
   badge?: string;
-  icon: 'dashboard' | 'team' | 'profile' | 'chat' | 'sim' | 'vault' | 'debug' | 'research' | 'ideas' | 'member';
+  icon: 'dashboard' | 'roadmap' | 'team' | 'profile' | 'chat' | 'sim' | 'vault' | 'debug' | 'research' | 'ideas' | 'member';
 }
 
 interface CommandPaletteProps {
@@ -116,6 +117,15 @@ const STATIC_COMMANDS: CommandItem[] = [
     keywords: 'tasks milestones meetings overview',
     icon: 'dashboard',
   },
+  {
+    id: 'nav-roadmap',
+    label: 'Product & Manufacturing Roadmap',
+    description: 'Connect-the-dots visual roadmap from Ideation to Manufacturing & Launch',
+    category: 'Navigation',
+    to: '/roadmap',
+    keywords: 'roadmap manufacturing stages dfm prototype launch timeline dots',
+    icon: 'roadmap',
+  },
 ];
 
 function CommandIcon({ icon }: { icon: CommandItem['icon'] }) {
@@ -123,6 +133,8 @@ function CommandIcon({ icon }: { icon: CommandItem['icon'] }) {
   switch (icon) {
     case 'dashboard':
       return <LayoutDashboard className={cls} />;
+    case 'roadmap':
+      return <Rocket className={cls} />;
     case 'team':
       return <Users className={cls} />;
     case 'profile':

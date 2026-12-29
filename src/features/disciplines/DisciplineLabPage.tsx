@@ -1,20 +1,26 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
+  BellRing,
   FileText,
   FlaskConical,
+  Lightbulb,
   MessageSquare,
   Users,
 } from 'lucide-react';
 import { DISCIPLINES, getDisciplineMeta, type DisciplineId } from '../../lib/constants';
-import type { Profile, SimulationRun, VaultNote } from '../../lib/database.types';
+import type { Idea, Profile, SimulationRun, VaultNote } from '../../lib/database.types';
 import { supabase } from '../../lib/supabase';
+import { DisciplineHelpPanel } from '../help/DisciplineHelpPanel';
+import { IdeasHubPage } from '../ideas/IdeasHubPage';
 import { DisciplineVisualizer } from './DisciplineVisualizers';
 
 interface DisciplineLabPageProps {
+  currentUser?: Profile;
   members: Profile[];
   initialSimulations?: SimulationRun[];
   initialNotes?: VaultNote[];
+  initialIdeas?: Idea[];
 }
 
 const LAB_SUBTITLES: Record<DisciplineId, string> = {
@@ -36,9 +42,11 @@ const LAB_IMAGES: Record<DisciplineId, string> = {
 };
 
 export function DisciplineLabPage({
+  currentUser,
   members,
   initialSimulations,
   initialNotes,
+  initialIdeas,
 }: DisciplineLabPageProps) {
   const { disciplineId } = useParams<{ disciplineId: string }>();
   const navigate = useNavigate();
@@ -166,6 +174,20 @@ export function DisciplineLabPage({
               <FileText className="h-3.5 w-3.5" />
               Obsidian Vault
             </Link>
+            <a
+              href="#discipline-ideas"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/15 px-3 py-1.5 text-xs font-medium text-amber-200 hover:bg-amber-500/25"
+            >
+              <Lightbulb className="h-3.5 w-3.5" />
+              Ideas Studio
+            </a>
+            <a
+              href="#discipline-help"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-500/25"
+            >
+              <BellRing className="h-3.5 w-3.5" />
+              Ask Team Help
+            </a>
           </div>
         </div>
 
@@ -280,6 +302,32 @@ export function DisciplineLabPage({
           )}
         </div>
       </div>
+
+      {/* Instant Team Help & Resource Requests (Paper Downloads, Files, Unblocks) */}
+      {currentUser && (
+        <DisciplineHelpPanel
+          discipline={validId}
+          currentUser={currentUser}
+          members={members}
+        />
+      )}
+
+      {/* Discipline-Scoped Idea & Research Blueprint Studio */}
+      {currentUser && (
+        <section
+          id="discipline-ideas"
+          className="mc-panel rounded-2xl border border-amber-500/20 p-5"
+        >
+          <IdeasHubPage
+            key={validId}
+            currentUser={currentUser}
+            members={members}
+            fixedDiscipline={validId}
+            compactHeader
+            initialIdeas={initialIdeas}
+          />
+        </section>
+      )}
     </div>
   );
 }
